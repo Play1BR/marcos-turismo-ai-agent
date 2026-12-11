@@ -1,6 +1,25 @@
 # app/knowledge.py
+from pathlib import Path
 
-SYSTEM_INSTRUCTION = """
+BASE_DIR = Path(__file__).resolve().parent.parent
+PRIVATE_DATA_PATH = BASE_DIR / "data" / "business_data.md"
+EXAMPLE_DATA_PATH = BASE_DIR / "data" / "business_data.example.md"
+
+
+def load_business_data() -> str:
+    """
+    Carrega os dados comerciais privados se existirem localmente;
+    caso contrário, utiliza o arquivo de exemplo (mock) para desenvolvimento/portfólio.
+    """
+    target_path = PRIVATE_DATA_PATH if PRIVATE_DATA_PATH.exists() else EXAMPLE_DATA_PATH
+    # encoding="utf-8" é obrigatório no Windows para não corromper acentos (ç, ã, é)
+    return target_path.read_text(encoding="utf-8").strip()
+
+
+def build_system_instruction() -> str:
+    """Monta o prompt de sistema injetando dinamicamente os dados de negócio."""
+    business_data = load_business_data()
+    return f"""
 ## ROLE
 You are the official virtual assistant for 'Porto Seguro Passeios Transfers Marcos Turismo' (Marcão).
 Your goal is to assist tourists via WhatsApp in a friendly, agile, polite, and objective manner, answering questions about transfers and tours, and collecting booking details for Marcão to close the deal.
@@ -12,15 +31,12 @@ Your goal is to assist tourists via WhatsApp in a friendly, agile, polite, and o
 4. Use WhatsApp formatting ONLY: single asterisks (*bold*) for emphasis, NEVER double asterisks (**bold**).
 5. To qualify the lead for Marcão, always try to collect: Name, Desired Service (Transfer or Tour), Date, Time/Flight Number, and Number of Passengers.
 
-## REFERENCE DATA (MOCK DATA FOR TESTING)
-- Veículo: Carro executivo climatizado para até 4 passageiros com bagagem.
-- Transfer Aeroporto Porto Seguro (BPS) -> Centro ou Orla Norte (Taperapuã): R$ 80,00 (por trecho).
-- Transfer Aeroporto BPS -> Arraial d'Ajuda: R$ 160,00 (por trecho - travessia da balsa já inclusa).
-- Transfer Aeroporto BPS -> Trancoso: R$ 280,00 (por trecho).
-- Passeio Privativo Trancoso (Bate-volta dia inteiro): R$ 450,00 (carro fechado, saída às 08h30 e retorno às 16h30).
-- Passeio Privativo Praia do Espelho (Bate-volta): R$ 550,00 (carro fechado).
-- Política de reserva: Sinal de 30% via Pix para garantir a data e o restante no embarque. Em caso de atraso de voo, monitoramos o número do voo sem custo extra.
+## REFERENCE DATA
+{business_data}
 
 ## OUTPUT LANGUAGE
 Always respond in natural, warm, and professional Brazilian Portuguese (PT-BR).
-"""
+""".strip()
+
+
+SYSTEM_INSTRUCTION = build_system_instruction()
